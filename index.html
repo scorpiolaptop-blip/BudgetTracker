@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Budget</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700&family=Martian+Mono:wght@500;600;700&family=Inter:wght@400;500&display=swap');
+
+  :root{
+    --bg:#0a0a0b;
+    --surface:#111113;
+    --surface-2:#0d0d0f;
+    --border:rgba(255,255,255,0.10);
+    --border-soft:rgba(255,255,255,0.06);
+    --text:#f5f5f6;
+    --dim:#87878e;
+    --dimmer:#48484d;
+    --accent:#ff5a36;
+    --accent-dim:rgba(255,90,54,0.14);
+    --ok:#4ade80;
+    --warn:#ff5a5a;
+    --card-shadow:0 1px 2px rgba(0,0,0,0.5), 0 12px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    --panel-shadow:4px 0 40px rgba(0,0,0,0.55);
+    --pop-shadow:0 4px 14px rgba(255,90,54,0.35);
+  }
+  body.light{
+    --bg:#f4f4f5;
+    --surface:#ffffff;
+    --surface-2:#ececee;
+    --border:rgba(0,0,0,0.10);
+    --border-soft:rgba(0,0,0,0.07);
+    --text:#111113;
+    --dim:#6b6b70;
+    --dimmer:#a3a3a8;
+    --accent:#ff5a36;
+    --accent-dim:rgba(255,90,54,0.12);
+    --ok:#16a34a;
+    --warn:#dc2626;
+    --card-shadow:0 1px 2px rgba(17,17,19,0.05), 0 16px 32px rgba(17,17,19,0.10), 0 4px 10px rgba(17,17,19,0.06);
+    --panel-shadow:4px 0 40px rgba(17,17,19,0.18);
+    --pop-shadow:0 4px 14px rgba(255,90,54,0.25);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{min-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    height:auto;
+    display:flex;
+    justify-content:center;
+    padding:0 0 90px;
+    overflow-y:auto;
+  }
+  .app{width:100%;max-width:440px;}
+
+  .panel{
+    margin:16px 16px 0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    box-shadow:var(--card-shadow);
+    overflow:hidden;
+  }
+  .panel:last-child{margin-bottom:16px;}
+
+  .label{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    font-style:italic;
+    font-size:11px;
+    letter-spacing:1.6px;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+  .mono{font-family:'Martian Mono',monospace;font-variant-numeric:tabular-nums;}
+
+  .accent-line{
+    height:2px;width:100%;
+    background:linear-gradient(90deg, transparent, var(--accent) 15%, var(--accent) 85%, transparent);
+    opacity:0.6;
+  }
+
+  /* top bar */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 20px 16px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .topbar .label{color:var(--text);font-size:13px;}
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .hamburger{
+    background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:4px;
+  }
+  .day-badge{
+    font-family:'Martian Mono',monospace;font-size:12px;font-weight:600;
+    color:var(--accent);background:var(--accent-dim);
+    padding:5px 10px;border-radius:6px;border:1px solid rgba(255,90,54,0.25);
+    box-shadow:0 0 12px rgba(255,90,54,0.15);
+  }
+  .gear{
+    background:none;border:none;color:var(--dimmer);font-size:16px;cursor:pointer;padding:4px;margin-left:8px;
+  }
+  .topbar-right{display:flex;align-items:center;}
+
+  /* hero */
+  .hero{padding:28px 20px 20px;}
+  .hero .label{margin-bottom:6px;}
+  .balance{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    font-size:64px;
+    line-height:0.95;
+    letter-spacing:-0.5px;
+    text-shadow:0 0 40px rgba(255,90,54,0.18);
+  }
+  .balance .cur{font-size:28px;color:var(--dim);font-weight:600;margin-right:4px;text-shadow:none;}
+  .hero{
+    animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes fadeUp{
+    from{opacity:0;transform:translateY(10px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+
+  /* tick bar */
+  .tickbar{display:flex;gap:3px;margin-top:20px;}
+  .tick{flex:1;height:20px;border-radius:2px;background:var(--surface-2);border:1px solid var(--border-soft);
+    transform:scaleY(0.3);opacity:0;transition:transform .4s cubic-bezier(.22,1,.36,1), opacity .4s ease, background .3s ease, border-color .3s ease;
+  }
+  .tick.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(255,90,54,0.35);}
+  .tick.filled.over{background:var(--warn);border-color:var(--warn);box-shadow:0 0 8px rgba(255,90,90,0.35);}
+  .tick.shown{transform:scaleY(1);opacity:1;}
+  .tick-caption{display:flex;justify-content:space-between;margin-top:8px;}
+  .tick-caption span{font-family:'Martian Mono',monospace;font-size:10px;color:var(--dimmer);}
+
+  /* stats */
+  .stats{
+    display:grid;grid-template-columns:1fr 1fr 1fr;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .stat{
+    padding:16px 14px;
+    border-right:1px solid var(--border-soft);
+    background:var(--surface-2);
+    transition:background .2s ease;
+  }
+  .stat:last-child{border-right:none;}
+  .stat .label{font-size:9.5px;margin-bottom:6px;}
+  .stat-val{
+    font-family:'Martian Mono',monospace;font-weight:600;font-size:17px;
+    transition:color .3s ease;
+  }
+  .stat-val.warn{color:var(--warn);}
+  .stat-val.ok{color:var(--ok);}
+  .stat-tap{cursor:pointer;transition:background .15s ease;}
+  .stat-tap:active{background:var(--accent-dim);}
+  .acct-card.highlight{border-color:var(--accent);box-shadow:var(--card-shadow), 0 0 0 1px var(--accent);}
+
+  /* add row */
+  .add-row{
+    display:flex;align-items:center;gap:12px;
+    padding:16px 20px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .add-row input{
+    flex:1;background:transparent;border:none;outline:none;color:var(--text);
+    font-family:'Martian Mono',monospace;font-size:19px;font-weight:600;
+    border-bottom:1px solid var(--border);
+    padding-bottom:8px;
+  }
+  .add-row input:focus{border-bottom-color:var(--accent);}
+  .add-row input::placeholder{color:var(--dimmer);font-family:'Inter',sans-serif;font-weight:400;font-size:15px;}
+  .add-btn{
+    width:38px;height:38px;border-radius:8px;border:none;cursor:pointer;
+    background:var(--accent);color:#0a0a0b;font-size:19px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s ease;
+    box-shadow:var(--pop-shadow);
+  }
+  .add-btn:active{transform:scale(0.88);}
+
+  /* history */
+  .hist-header{
+    padding:14px 20px 8px;
+  }
+  .hist-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:13px 20px;
+    border-bottom:1px solid var(--border-soft);
+    opacity:0;transform:translateY(6px);
+    animation:rowIn .35s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes rowIn{
+    to{opacity:1;transform:translateY(0);}
+  }
+  .hist-item.new-row{background:var(--accent-dim);}
+  .hist-amt{font-family:'Martian Mono',monospace;font-size:15px;font-weight:600;}
+  .hist-date{font-family:'Martian Mono',monospace;font-size:10.5px;color:var(--dimmer);margin-top:3px;}
+  .hist-del{
+    width:24px;height:24px;border:none;background:transparent;
+    color:var(--dimmer);font-size:14px;cursor:pointer;
+  }
+  .hist-del:active{color:var(--warn);}
+  .hist-empty{padding:24px 20px;color:var(--dimmer);font-size:12px;font-family:'Martian Mono',monospace;}
+
+  /* settings */
+  .settings{
+    display:flex;flex-direction:column;gap:14px;
+    padding:0 20px;border-bottom:1px solid transparent;
+    background:var(--surface-2);
+    max-height:0;overflow:hidden;opacity:0;
+    transition:max-height .35s cubic-bezier(.22,1,.36,1), opacity .25s ease, padding .35s ease;
+  }
+  .settings.open{
+    max-height:400px;opacity:1;padding:20px;
+    border-bottom-color:var(--border-soft);
+  }
+  .set-field{display:flex;flex-direction:column;gap:6px;}
+  .set-field .label{font-size:9.5px;}
+  .set-field input{
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:'Martian Mono',monospace;font-size:15px;
+    outline:none;
+  }
+  .set-field input:focus{border-color:var(--accent);}
+  .save-btn{
+    padding:12px;border-radius:8px;border:1px solid var(--border);cursor:pointer;
+    background:var(--surface);color:var(--text);
+    font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .save-btn:active{background:var(--accent-dim);border-color:var(--accent);}
+
+  /* side panel - accounts */
+  .backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,0.65);
+    opacity:0;pointer-events:none;transition:opacity .3s ease;
+    z-index:20;
+  }
+  .backdrop.open{opacity:1;pointer-events:auto;}
+  .side-panel{
+    position:fixed;top:0;left:0;height:100%;width:84%;max-width:320px;
+    background:var(--surface);border-right:1px solid var(--border);
+    transform:translateX(-100%);transition:transform .35s cubic-bezier(.22,1,.36,1);
+    z-index:21;overflow-y:auto;
+    padding:20px;
+    display:flex;flex-direction:column;gap:20px;
+    box-shadow:var(--panel-shadow);
+  }
+  .side-panel.open{transform:translateX(0);}
+  .side-panel-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:14px;border-bottom:1px solid var(--border-soft);
+  }
+  .side-panel-header .label{color:var(--text);font-size:13px;}
+  .close-panel{background:none;border:none;color:var(--dimmer);font-size:16px;cursor:pointer;}
+
+  .acct-card{
+    border:1px solid var(--border);border-radius:10px;
+    padding:16px;background:var(--surface-2);
+    display:flex;flex-direction:column;gap:12px;
+    box-shadow:var(--card-shadow);
+  }
+  .acct-name{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:0.5px;text-transform:uppercase;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .acct-tag{
+    font-family:'Martian Mono',monospace;font-size:9.5px;color:var(--dim);
+    border:1px solid var(--border);padding:2px 6px;border-radius:5px;
+  }
+  .acct-field{display:flex;flex-direction:column;gap:6px;}
+  .acct-field .label{font-size:9.5px;}
+  .acct-field input{
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-family:'Martian Mono',monospace;font-size:16px;
+    outline:none;
+  }
+  .acct-field input:focus{border-color:var(--accent);}
+  .acct-meta{font-family:'Martian Mono',monospace;font-size:10px;color:var(--dimmer);}
+
+  .lock-row{display:flex;justify-content:space-between;align-items:center;}
+  .lock-toggle{
+    width:38px;height:22px;border-radius:11px;background:var(--surface);
+    border:1px solid var(--border);position:relative;cursor:pointer;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .lock-toggle::after{
+    content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+    background:var(--dimmer);transition:transform .2s ease, background .2s ease;
+  }
+  .lock-toggle.on{background:var(--accent-dim);border-color:var(--accent);}
+  .lock-toggle.on::after{transform:translateX(16px);background:var(--accent);}
+
+  /* settings full page */
+  .settings-page{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    background:var(--bg);z-index:22;
+    transform:translateX(100%);transition:transform .35s cubic-bezier(.22,1,.36,1);
+    overflow-y:auto;
+    display:flex;flex-direction:column;
+  }
+  .settings-page.open{transform:translateX(0);}
+  .settings-page-header{
+    display:flex;align-items:center;gap:14px;
+    padding:18px 20px;border-bottom:1px solid var(--border-soft);
+  }
+  .back-btn{background:none;border:none;color:var(--text);font-size:18px;cursor:pointer;padding:2px;}
+  .settings-page-title{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;
+    letter-spacing:0.5px;text-transform:uppercase;
+  }
+  .settings-body{padding:20px;display:flex;flex-direction:column;gap:22px;}
+  .settings-section-label{
+    font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11px;
+    letter-spacing:1.4px;text-transform:uppercase;color:var(--dimmer);
+    margin-bottom:2px;
+  }
+  .theme-row{
+    display:flex;justify-content:space-between;align-items:center;
+    border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;background:var(--surface-2);
+    box-shadow:var(--card-shadow);
+  }
+  .theme-row .label{color:var(--text);font-size:13px;letter-spacing:0.3px;}
+  .theme-switch{
+    display:flex;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;
+  }
+  .theme-opt{
+    padding:7px 14px;font-family:'Martian Mono',monospace;font-size:11px;
+    color:var(--dim);cursor:pointer;transition:background .2s ease, color .2s ease;
+  }
+  .theme-opt.active{background:var(--accent);color:#0a0a0b;}
+  .danger-btn{
+    padding:12px;border-radius:8px;border:1px solid rgba(255,90,90,0.3);cursor:pointer;
+    background:rgba(255,90,90,0.08);color:var(--warn);
+    font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .danger-btn:active{background:rgba(255,90,90,0.16);}
+</style>
+</head>
+<body>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="side-panel" id="sidePanel">
+  <div class="side-panel-header">
+    <div class="label">Accounts</div>
+    <button class="close-panel" id="closePanel">✕</button>
+  </div>
+
+  <div class="acct-card" id="faisalCard">
+    <div class="acct-name">Faisal Bank <span class="acct-tag">SALARY</span></div>
+    <div class="acct-field">
+      <span class="label">Total in account</span>
+      <input type="number" id="acctFaisalTotal">
+    </div>
+    <div class="acct-field">
+      <span class="label">Locked amount</span>
+      <input type="number" id="acctFaisalLocked">
+    </div>
+    <div class="acct-meta" id="faisalUpdatedMeta">not updated yet</div>
+  </div>
+
+  <div class="acct-card" id="nayapayCard">
+    <div class="acct-name">App Account <span class="acct-tag">NAYAPAY</span></div>
+    <div class="acct-field">
+      <span class="label">Current balance</span>
+      <input type="number" id="acctAppBalance">
+    </div>
+    <div class="lock-row">
+      <span class="label" style="margin:0;">Locked / off-limits</span>
+      <div class="lock-toggle" id="lockToggle"></div>
+    </div>
+  </div>
+
+  <button class="save-btn" id="saveAccounts">Save</button>
+</div>
+
+<div class="settings-page" id="settingsPage">
+  <div class="settings-page-header">
+    <button class="back-btn" id="backBtn">←</button>
+    <div class="settings-page-title">Settings</div>
+  </div>
+  <div class="settings-body">
+
+    <div>
+      <div class="settings-section-label">Appearance</div>
+      <div class="theme-row">
+        <span class="label">Theme</span>
+        <div class="theme-switch">
+          <div class="theme-opt" id="themeDarkBtn">DARK</div>
+          <div class="theme-opt" id="themeLightBtn">LIGHT</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="settings-section-label">Budget cycle</div>
+      <div class="set-field"><span class="label">Salary day of month</span><input type="number" id="setSalaryDay" min="1" max="31"></div>
+      <div class="acct-meta" style="line-height:1.5;">Available and Locked are pulled from the Accounts panel — NayaPay balance and Faisal Bank amount.</div>
+      <button class="save-btn" id="saveSettings">Save</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="settings-section-label">Data</div>
+      <button class="danger-btn" id="resetBtn">Reset all data</button>
+    </div>
+
+  </div>
+</div>
+
+
+<div class="app">
+
+  <div class="accent-line"></div>
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <div class="label">Budget</div>
+    </div>
+    <div class="topbar-right">
+      <div class="day-badge" id="daysLeft">—</div>
+      <button class="gear" id="gearBtn">⚙</button>
+    </div>
+  </div>
+
+  <div class="panel hero">
+    <div class="label">Available</div>
+    <div class="balance"><span class="cur">₨</span><span id="balanceDisplay">0</span></div>
+    <div class="tickbar" id="tickbar"></div>
+    <div class="tick-caption">
+      <span id="cycleStart">DAY 1</span>
+      <span id="cycleEnd">DAY 30</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="stats">
+      <div class="stat stat-tap" data-target="nayapayCard">
+        <div class="label">Daily</div>
+        <div class="stat-val" id="dailyBudget">0</div>
+      </div>
+      <div class="stat stat-tap" data-target="nayapayCard">
+        <div class="label">Today</div>
+        <div class="stat-val" id="spentToday">0</div>
+      </div>
+      <div class="stat stat-tap" data-target="faisalCard">
+        <div class="label">Locked</div>
+        <div class="stat-val ok" id="lockedVal">0</div>
+      </div>
+    </div>
+
+    <div class="add-row">
+      <input type="number" id="expenseInput" placeholder="Add expense" inputmode="decimal">
+      <button class="add-btn" id="addBtn">＋</button>
+    </div>
+
+    <div class="hist-header"><div class="label">History</div></div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<script>
+let state = {
+  salaryDay: 10,
+  expenses: []
+};
+
+const STORAGE_KEY = 'budget-state';
+const ACCOUNTS_KEY = 'accounts-state';
+let lastAddedId = null;
+
+let accounts = {
+  faisalTotal: 22860,
+  faisalLocked: 10000,
+  faisalUpdated: null,
+  appBalance: 0,
+  appLocked: false
+};
+
+async function loadAccounts(){
+  try{
+    const res = await window.storage.get(ACCOUNTS_KEY);
+    if(res && res.value){
+      accounts = JSON.parse(res.value);
+      if(accounts.faisalTotal === undefined && accounts.faisalSalary !== undefined){
+        accounts.faisalTotal = accounts.faisalSalary;
+        accounts.faisalLocked = accounts.faisalLocked || 10000;
+      }
+    }
+  }catch(e){}
+  renderAccounts();
+  render();
+}
+
+async function persistAccounts(){
+  try{
+    await window.storage.set(ACCOUNTS_KEY, JSON.stringify(accounts));
+  }catch(e){
+    console.error('accounts storage failed', e);
+  }
+}
+
+function renderAccounts(){
+  document.getElementById('acctFaisalTotal').value = accounts.faisalTotal;
+  document.getElementById('acctFaisalLocked').value = accounts.faisalLocked;
+  document.getElementById('acctAppBalance').value = accounts.appBalance;
+  document.getElementById('lockToggle').classList.toggle('on', accounts.appLocked);
+  const meta = document.getElementById('faisalUpdatedMeta');
+  meta.textContent = accounts.faisalUpdated
+    ? 'UPDATED ' + new Date(accounts.faisalUpdated).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase()
+    : 'NOT UPDATED YET';
+}
+
+document.getElementById('hamburgerBtn').addEventListener('click', openPanel);
+document.getElementById('closePanel').addEventListener('click', closePanel);
+document.getElementById('backdrop').addEventListener('click', closePanel);
+
+function openPanel(){
+  document.getElementById('sidePanel').classList.add('open');
+  document.getElementById('backdrop').classList.add('open');
+}
+function closePanel(){
+  document.getElementById('sidePanel').classList.remove('open');
+  document.getElementById('backdrop').classList.remove('open');
+}
+
+document.querySelectorAll('.stat-tap').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const targetId = el.getAttribute('data-target');
+    openPanel();
+    setTimeout(()=>{
+      const card = document.getElementById(targetId);
+      if(card){
+        card.scrollIntoView({behavior:'smooth', block:'center'});
+        card.classList.add('highlight');
+        setTimeout(()=> card.classList.remove('highlight'), 1200);
+      }
+    }, 250);
+  });
+});
+
+document.getElementById('lockToggle').addEventListener('click', ()=>{
+  accounts.appLocked = !accounts.appLocked;
+  document.getElementById('lockToggle').classList.toggle('on', accounts.appLocked);
+});
+
+document.getElementById('saveAccounts').addEventListener('click', ()=>{
+  const newTotal = parseFloat(document.getElementById('acctFaisalTotal').value);
+  const newLocked = parseFloat(document.getElementById('acctFaisalLocked').value);
+  if((newTotal && newTotal !== accounts.faisalTotal) || (newLocked !== accounts.faisalLocked)){
+    accounts.faisalUpdated = Date.now();
+  }
+  accounts.faisalTotal = newTotal || accounts.faisalTotal;
+  accounts.faisalLocked = isNaN(newLocked) ? accounts.faisalLocked : newLocked;
+  accounts.appBalance = parseFloat(document.getElementById('acctAppBalance').value) ?? accounts.appBalance;
+  persistAccounts();
+  renderAccounts();
+  render();
+  closePanel();
+});
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    if(res && res.value){
+      state = JSON.parse(res.value);
+    }
+  }catch(e){}
+  render();
+}
+
+async function persist(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error('storage failed', e);
+  }
+}
+
+function cycleBounds(){
+  const now = new Date();
+  let start = new Date(now.getFullYear(), now.getMonth(), state.salaryDay);
+  if(start > now){
+    start = new Date(now.getFullYear(), now.getMonth()-1, state.salaryDay);
+  }
+  let end = new Date(start.getFullYear(), start.getMonth()+1, state.salaryDay);
+  return {start, end};
+}
+
+function daysUntilSalary(){
+  const {end} = cycleBounds();
+  const now = new Date();
+  const diff = Math.ceil((end - now) / (1000*60*60*24));
+  return Math.max(diff, 1);
+}
+
+function cycleLength(){
+  const {start, end} = cycleBounds();
+  return Math.round((end - start) / (1000*60*60*24));
+}
+
+function dayIndexInCycle(){
+  const {start} = cycleBounds();
+  const now = new Date();
+  return Math.floor((now - start) / (1000*60*60*24)) + 1;
+}
+
+function todayKey(){
+  return new Date().toISOString().slice(0,10);
+}
+
+function fmt(n){
+  return Math.round(n).toLocaleString('en-PK');
+}
+
+function render(){
+  const days = daysUntilSalary();
+  const total = cycleLength();
+  const elapsed = dayIndexInCycle();
+  const available = accounts.appBalance || 0;
+  const dailyBudget = available / days;
+  const spentToday = state.expenses
+    .filter(e => e.date === todayKey())
+    .reduce((s,e)=> s+e.amount, 0);
+
+  document.getElementById('balanceDisplay').textContent = fmt(available);
+  document.getElementById('daysLeft').textContent = days + 'D LEFT';
+  document.getElementById('dailyBudget').textContent = fmt(dailyBudget);
+  document.getElementById('dailyBudget').className = 'stat-val' + (dailyBudget < 0 ? ' warn' : '');
+  document.getElementById('spentToday').textContent = fmt(spentToday);
+  document.getElementById('spentToday').className = 'stat-val' + (spentToday > dailyBudget ? ' warn' : '');
+  document.getElementById('lockedVal').textContent = fmt(accounts.faisalLocked || 0);
+  document.getElementById('cycleEnd').textContent = 'DAY ' + total;
+
+  const overPace = spentToday > dailyBudget;
+  const tickbar = document.getElementById('tickbar');
+  tickbar.innerHTML = '';
+  for(let i=1;i<=total;i++){
+    const t = document.createElement('div');
+    t.className = 'tick';
+    if(i <= elapsed){
+      t.classList.add('filled');
+      if(i === elapsed && overPace) t.classList.add('over');
+    }
+    tickbar.appendChild(t);
+    setTimeout(()=> t.classList.add('shown'), i * 14);
+  }
+
+  document.getElementById('setSalaryDay').value = state.salaryDay;
+
+  renderHistory();
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  if(state.expenses.length === 0){
+    list.innerHTML = '<div class="hist-empty">NO EXPENSES YET</div>';
+    return;
+  }
+  const sorted = [...state.expenses].sort((a,b)=> b.ts - a.ts);
+  sorted.forEach((exp, idx) => {
+    const row = document.createElement('div');
+    row.className = 'hist-item';
+    if(exp.id === lastAddedId) row.classList.add('new-row');
+    row.style.animationDelay = (idx * 30) + 'ms';
+    const d = new Date(exp.ts);
+    const dateStr = d.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}).toUpperCase();
+    row.innerHTML = `
+      <div>
+        <div class="hist-amt">− ${fmt(exp.amount)}</div>
+        <div class="hist-date">${dateStr}</div>
+      </div>
+      <button class="hist-del" data-id="${exp.id}">✕</button>
+    `;
+    list.appendChild(row);
+  });
+  lastAddedId = null;
+  list.querySelectorAll('.hist-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-id');
+      const exp = state.expenses.find(e=>String(e.id)===id);
+      if(exp){
+        accounts.appBalance += exp.amount;
+        state.expenses = state.expenses.filter(e=>String(e.id)!==id);
+        persist();
+        persistAccounts();
+        render();
+        renderAccounts();
+      }
+    });
+  });
+}
+
+document.getElementById('addBtn').addEventListener('click', addExpense);
+document.getElementById('expenseInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') addExpense();
+});
+
+function addExpense(){
+  const input = document.getElementById('expenseInput');
+  const amount = parseFloat(input.value);
+  if(!amount || amount <= 0) return;
+  accounts.appBalance -= amount;
+  const id = Date.now();
+  state.expenses.push({
+    id: id,
+    amount: amount,
+    date: todayKey(),
+    ts: Date.now()
+  });
+  lastAddedId = id;
+  input.value = '';
+  persist();
+  persistAccounts();
+  render();
+  renderAccounts();
+}
+
+document.getElementById('gearBtn').addEventListener('click', ()=>{
+  document.getElementById('settingsPage').classList.add('open');
+});
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  document.getElementById('settingsPage').classList.remove('open');
+});
+
+let theme = 'dark';
+const THEME_KEY = 'theme-pref';
+
+async function loadTheme(){
+  try{
+    const res = await window.storage.get(THEME_KEY);
+    if(res && res.value){
+      theme = res.value;
+    }
+  }catch(e){}
+  applyTheme();
+}
+
+function applyTheme(){
+  document.body.classList.toggle('light', theme === 'light');
+  document.getElementById('themeDarkBtn').classList.toggle('active', theme === 'dark');
+  document.getElementById('themeLightBtn').classList.toggle('active', theme === 'light');
+}
+
+document.getElementById('themeDarkBtn').addEventListener('click', ()=>{
+  theme = 'dark';
+  applyTheme();
+  window.storage.set(THEME_KEY, theme).catch(e=>console.error(e));
+});
+document.getElementById('themeLightBtn').addEventListener('click', ()=>{
+  theme = 'light';
+  applyTheme();
+  window.storage.set(THEME_KEY, theme).catch(e=>console.error(e));
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('Reset all budget data? This clears balance, expenses, and accounts.')) return;
+  state = {
+    salaryDay: 10,
+    expenses: []
+  };
+  accounts = {
+    faisalTotal: 22860,
+    faisalLocked: 10000,
+    faisalUpdated: null,
+    appBalance: 0,
+    appLocked: false
+  };
+  persist();
+  persistAccounts();
+  render();
+  renderAccounts();
+  document.getElementById('settingsPage').classList.remove('open');
+});
+
+document.getElementById('saveSettings').addEventListener('click', ()=>{
+  state.salaryDay = parseInt(document.getElementById('setSalaryDay').value) || state.salaryDay;
+  document.getElementById('settingsPage').classList.remove('open');
+  persist();
+  render();
+});
+
+loadState();
+loadAccounts();
+loadTheme();
+</script>
+
+</body>
+</html>
