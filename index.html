@@ -484,11 +484,11 @@ let accounts = {
   appLocked: false
 };
 
-async function loadAccounts(){
+function loadAccounts(){
   try{
-    const res = await window.storage.get(ACCOUNTS_KEY);
-    if(res && res.value){
-      accounts = JSON.parse(res.value);
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    if(raw){
+      accounts = JSON.parse(raw);
       if(accounts.faisalTotal === undefined && accounts.faisalSalary !== undefined){
         accounts.faisalTotal = accounts.faisalSalary;
         accounts.faisalLocked = accounts.faisalLocked || 10000;
@@ -499,9 +499,9 @@ async function loadAccounts(){
   render();
 }
 
-async function persistAccounts(){
+function persistAccounts(){
   try{
-    await window.storage.set(ACCOUNTS_KEY, JSON.stringify(accounts));
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
   }catch(e){
     console.error('accounts storage failed', e);
   }
@@ -559,26 +559,27 @@ document.getElementById('saveAccounts').addEventListener('click', ()=>{
   }
   accounts.faisalTotal = newTotal || accounts.faisalTotal;
   accounts.faisalLocked = isNaN(newLocked) ? accounts.faisalLocked : newLocked;
-  accounts.appBalance = parseFloat(document.getElementById('acctAppBalance').value) ?? accounts.appBalance;
+  const newAppBalance = parseFloat(document.getElementById('acctAppBalance').value);
+  accounts.appBalance = isNaN(newAppBalance) ? accounts.appBalance : newAppBalance;
   persistAccounts();
   renderAccounts();
   render();
   closePanel();
 });
 
-async function loadState(){
+function loadState(){
   try{
-    const res = await window.storage.get(STORAGE_KEY);
-    if(res && res.value){
-      state = JSON.parse(res.value);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      state = JSON.parse(raw);
     }
   }catch(e){}
   render();
 }
 
-async function persist(){
+function persist(){
   try{
-    await window.storage.set(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }catch(e){
     console.error('storage failed', e);
   }
@@ -613,7 +614,11 @@ function dayIndexInCycle(){
 }
 
 function todayKey(){
-  return new Date().toISOString().slice(0,10);
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
 }
 
 function fmt(n){
@@ -624,7 +629,7 @@ function render(){
   const days = daysUntilSalary();
   const total = cycleLength();
   const elapsed = dayIndexInCycle();
-  const available = accounts.appBalance || 0;
+  const available = accounts.appLocked ? 0 : (accounts.appBalance || 0);
   const dailyBudget = available / days;
   const spentToday = state.expenses
     .filter(e => e.date === todayKey())
@@ -734,11 +739,11 @@ document.getElementById('backBtn').addEventListener('click', ()=>{
 let theme = 'dark';
 const THEME_KEY = 'theme-pref';
 
-async function loadTheme(){
+function loadTheme(){
   try{
-    const res = await window.storage.get(THEME_KEY);
-    if(res && res.value){
-      theme = res.value;
+    const raw = localStorage.getItem(THEME_KEY);
+    if(raw){
+      theme = raw;
     }
   }catch(e){}
   applyTheme();
@@ -753,12 +758,12 @@ function applyTheme(){
 document.getElementById('themeDarkBtn').addEventListener('click', ()=>{
   theme = 'dark';
   applyTheme();
-  window.storage.set(THEME_KEY, theme).catch(e=>console.error(e));
+  try{ localStorage.setItem(THEME_KEY, theme); }catch(e){ console.error(e); }
 });
 document.getElementById('themeLightBtn').addEventListener('click', ()=>{
   theme = 'light';
   applyTheme();
-  window.storage.set(THEME_KEY, theme).catch(e=>console.error(e));
+  try{ localStorage.setItem(THEME_KEY, theme); }catch(e){ console.error(e); }
 });
 
 document.getElementById('resetBtn').addEventListener('click', ()=>{
